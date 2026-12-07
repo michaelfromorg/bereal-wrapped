@@ -10,7 +10,7 @@ const Download: React.FC<Props> = (props) => {
   const handleDownload = () => {
     const link = document.createElement("a");
     link.href = href;
-    link.download = "recap.mp4";
+    link.download = "bereal-wrapped.mp4";
 
     document.body.appendChild(link);
     link.click();

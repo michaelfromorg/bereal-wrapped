@@ -1,6 +1,0 @@
-mypy
-ruff
-types-Pillow
-types-requests
-sqlalchemy-stubs
--r common.txt

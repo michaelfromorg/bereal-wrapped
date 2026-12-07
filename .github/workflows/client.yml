@@ -1,33 +1,34 @@
-name: Build and Deploy to GitHub Pages
+name: Client
 
 on:
+  pull_request:
   push:
-    paths:
-      - "client/**"
     branches:
       - main
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-      - name: Install Node.js
-        uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
-          node-version: "18"
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
 
-      - name: Build React App
-        run: |
-          cd client
-          npm install
-          npm run build
+      - run: npm ci
+      - run: npx vitest run --passWithNoTests
+      - run: npm run build
 
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
+        if: github.event_name == 'push'
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./client/build
+          publish_dir: ./client/dist
           cname: bereal.michaeldemar.co
