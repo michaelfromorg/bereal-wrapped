@@ -10,6 +10,8 @@ export interface Memory {
   primary: PhotoSource;
   /** The front camera selfie, shown as an inset when present. */
   secondary: PhotoSource | null;
+  /** IANA time zone for the date label and year; the browser's if absent. */
+  timeZone?: string;
 }
 
 // BeReal photos are 3:4; both dimensions must be even for yuv420p.
@@ -63,7 +65,7 @@ export async function drawFrame(
     secondary.close();
   }
 
-  drawDateLabel(context, memory.takenAt);
+  drawDateLabel(context, memory.takenAt, memory.timeZone);
 }
 
 /** Scale the image to cover the box, cropping whatever overflows. */
@@ -91,8 +93,13 @@ function drawCover(
   );
 }
 
-function drawDateLabel(context: OffscreenCanvasRenderingContext2D, date: Date) {
+function drawDateLabel(
+  context: OffscreenCanvasRenderingContext2D,
+  date: Date,
+  timeZone: string | undefined,
+) {
   const text = date.toLocaleDateString(undefined, {
+    timeZone,
     year: "numeric",
     month: "short",
     day: "numeric",

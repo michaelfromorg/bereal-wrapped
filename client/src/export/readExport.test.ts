@@ -12,6 +12,7 @@ import {
   candidatePaths,
   ExportError,
   readExport,
+  yearOf,
   yearsWithMemories,
 } from "./readExport";
 
@@ -180,5 +181,52 @@ describe("yearsWithMemories", () => {
     const { memories } = await readExport(await fixtureExport());
 
     expect(yearsWithMemories(memories)).toEqual([2025, 2024]);
+  });
+});
+
+describe("time zones", () => {
+  it("dates memories in the time zone from user.json", async () => {
+    const { memories } = await readExport(await fixtureExport());
+
+    expect(memories[0].timeZone).toBe("America/Vancouver");
+  });
+
+  it("ignores a time zone the browser doesn't recognise", async () => {
+    const zip = await zipOf({
+      "memories.json": JSON.stringify([
+        {
+          backImage: { path: "Photos/u/post/b.webp" },
+          takenTime: "2025-05-05T05:05:05.000Z",
+        },
+      ]),
+      "user.json": JSON.stringify({ timezone: "Mars/Olympus_Mons" }),
+      "Photos/post/b.webp": new Uint8Array([1]),
+    });
+
+    const { memories } = await readExport(zip);
+
+    expect(memories[0].timeZone).toBeUndefined();
+  });
+
+  it("puts a New Year's Eve post in Vancouver in the old year", () => {
+    const memory = {
+      takenAt: new Date("2025-01-01T05:00:00.000Z"),
+      primary: async () => new Blob(),
+      secondary: null,
+      timeZone: "America/Vancouver",
+    };
+
+    expect(yearOf(memory)).toBe(2024);
+  });
+
+  it("puts the same moment in Tokyo in the new year", () => {
+    const memory = {
+      takenAt: new Date("2025-01-01T05:00:00.000Z"),
+      primary: async () => new Blob(),
+      secondary: null,
+      timeZone: "Asia/Tokyo",
+    };
+
+    expect(yearOf(memory)).toBe(2025);
   });
 });

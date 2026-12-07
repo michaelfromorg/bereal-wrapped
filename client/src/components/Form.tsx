@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   type BeRealExport,
   readExport,
+  yearOf,
   yearsWithMemories,
 } from "../export/readExport";
 import { useThrottledToast } from "../hooks/useThrottledToast";
@@ -37,8 +38,7 @@ const Form: React.FC = () => {
 
   const years = beRealExport ? yearsWithMemories(beRealExport.memories) : [];
   const memoriesInYear =
-    beRealExport?.memories.filter((m) => m.takenAt.getFullYear() === year) ??
-    [];
+    beRealExport?.memories.filter((m) => yearOf(m) === year) ?? [];
 
   const handleExport = async (file: File | undefined) => {
     setBeRealExport(null);
