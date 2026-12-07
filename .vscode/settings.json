@@ -1,25 +1,7 @@
 {
-  "[python]": {
-    "editor.formatOnSave": true,
-    "editor.defaultFormatter": "charliermarsh.ruff"
-  },
   "files.associations": {
-    "CNAME": "plaintext",
-    "*.yml": "yaml",
-    "README": "plaintext",
-    "*.mako": "python",
-    "*.conf": "ini",
-    "*.rdb": "sql",
-    "*.local": "plaintext"
+    "CNAME": "plaintext"
   },
   "files.insertFinalNewline": true,
-  "editor.formatOnSave": true,
-  "editor.codeActionsOnSave": {
-    "source.fixAll": "explicit",
-    // TODO(michaelfromyeg): make this happen for everything except CSS
-    "source.organizeImports": "never"
-  },
-  "python.terminal.activateEnvironment": true,
-  "python.terminal.activateEnvInCurrentTerminal": true,
-  "python.defaultInterpreterPath": "{workspaceFolder}/env/bin/python",
+  "editor.formatOnSave": true
 }

@@ -1,9 +1,0 @@
-[tool.mypy]
-plugins = ["sqlalchemy.ext.mypy.plugin"]
-ignore_missing_imports = true
-
-[tool.ruff]
-line-length = 120
-
-[tool.ruff.lint]
-unfixable = ["E402"]
