@@ -1,248 +1,164 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 
-import PhoneInput from "./PhoneInput";
-import Processing from "./Processing";
-import OtpInput from "./OtpInput";
-import Settings from "./Settings";
 import Download from "./Download";
 
-import { BASE_URL, Option, YEARS, MODES } from "../utils/constants";
 import { useThrottledToast } from "../hooks/useThrottledToast";
+import { Memory, Mode, RenderStage, renderRecap } from "../render";
 
-axios.defaults.withCredentials = true;
+const STAGE_LABELS: Record<RenderStage, string> = {
+  analyzing: "Finding the beat",
+  composing: "Laying out photos",
+  encoding: "Encoding video",
+};
 
-type Stage =
-  | "phoneInput"
-  | "otpInput"
-  | "settings"
-  | "processing"
-  | "videoDisplay";
+interface Progress {
+  stage: RenderStage;
+  fraction: number;
+}
 
-// interface Session {
-//   countryCode: string;
-//   phoneNumber: string;
+const inputClassName =
+  "block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-transparent file:mr-3 file:p-1 file:text-sm file:bg-white file:border-0 cursor-pointer";
 
-//   otpSession: string;
-
-//   token: string;
-//   berealToken: string;
-// }
+/**
+ * Until the BeReal export can be read directly, each picked photo becomes a
+ * memory with no selfie inset, dated by the file's modified time.
+ */
+function memoriesFromPhotos(photos: File[]): Memory[] {
+  return photos.map((photo) => ({
+    takenAt: new Date(photo.lastModified),
+    primary: photo,
+    secondary: null,
+  }));
+}
 
 const Form: React.FC = () => {
-  const [error, setError] = useState<any | null>(null);
-  const [stage, setStage] = useState<Stage>("phoneInput");
-  const [phoneNumber, setPhoneNumber] = useState<string>("");
-  const [countryCode, setCountryCode] = useState<string>("");
-  const [otpCode, setOtpCode] = useState<string>("");
-  const [otpSession, setOtpSession] = useState<any | null>(null);
-  const [token, setToken] = useState<string>("");
-  const [berealToken, setBerealToken] = useState<string>("");
-  const [year, setYear] = useState<Option | null>(YEARS[1]);
-  const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<Option | null>(MODES[0]);
-  const [taskId, setTaskId] = useState<string>("");
-  const [videoFilename, setVideoFilename] = useState<string>("");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [song, setSong] = useState<File | null>(null);
+  const [mode, setMode] = useState<Mode>("classic");
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [video, setVideo] = useState<Blob | null>(null);
 
   const throttledToast = useThrottledToast();
 
-  useEffect(() => {
-    const interceptor = axios.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        // only log axios errors to the console
-        console.error(error);
+  const videoUrl = useObjectUrl(video);
 
-        return Promise.reject(error);
-      }
+  const handleRender = async () => {
+    setVideo(null);
+    try {
+      const result = await renderRecap({
+        memories: memoriesFromPhotos(photos),
+        song,
+        mode,
+        onProgress: (stage, fraction) => setProgress({ stage, fraction }),
+      });
+      setVideo(result);
+    } catch (error) {
+      console.error(error);
+      throttledToast(
+        `Couldn't make your video: ${error instanceof Error ? error.message : error}`,
+        "error"
+      );
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  if (videoUrl) {
+    return (
+      <Card>
+        <Download href={videoUrl} />
+        <button
+          className="w-full mt-3 p-2 border border-white rounded-md"
+          onClick={() => setVideo(null)}
+        >
+          Make another
+        </button>
+      </Card>
     );
-
-    return () => {
-      axios.interceptors.response.eject(interceptor);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (error) {
-      let errorMessage = "An error occurred";
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
-        errorMessage = `Error: ${error.response.data.message}`;
-      } else if (error.request) {
-        errorMessage = "No response received from server";
-      } else if (error && error.message) {
-        errorMessage = error.message;
-      }
-
-      throttledToast(errorMessage, "error");
-      // localStorage.removeItem("session");
-      setStage("phoneInput");
-    }
-  }, [error, throttledToast]);
-
-  const handlePhoneSubmit = async (input: string) => {
-    // const session = localStorage.getItem("session");
-    // let sessionData: Session | null = session ? JSON.parse(session) : null;
-
-    // if (
-    //   sessionData &&
-    //   sessionData.countryCode === countryCode &&
-    //   sessionData.phoneNumber === phoneNumber
-    // ) {
-    //   setCountryCode(sessionData.countryCode);
-    //   setPhoneNumber(sessionData.phoneNumber);
-    //   setOtpSession(sessionData.otpSession);
-
-    //   setToken(sessionData.token);
-    //   setBerealToken(sessionData.berealToken);
-
-    //   setStage("settings");
-
-    //   return;
-    // }
-
-    try {
-      // localStorage.removeItem("session");
-      setPhoneNumber(input);
-
-      const response = await axios.post(`${BASE_URL}/request-otp`, {
-        phone: `${countryCode}${input}`,
-      });
-
-      setOtpSession(response.data?.otpSession);
-      setStage("otpInput");
-    } catch (error) {
-      if ((error as any).response && (error as any).response.status === 429) {
-        throttledToast((error as any).response.data.message, "error");
-      } else {
-        console.error("Error sending verification code:", error);
-        throttledToast(
-          "Couldn't send the verification code. Please try again.",
-          "error"
-        );
-      }
-    }
-  };
-
-  const handleOtpSubmit = async () => {
-    try {
-      const response = await axios.post(`${BASE_URL}/validate-otp`, {
-        otp_session: otpSession,
-        otp_code: otpCode,
-        phone: `${countryCode}${phoneNumber}`,
-      });
-
-      setToken(response.data?.token);
-      setBerealToken(response.data?.bereal_token);
-
-      // const sessionData: Session = {
-      //   countryCode,
-      //   phoneNumber,
-      //   token: response.data?.token,
-      //   berealToken: response.data?.berealToken,
-      //   otpSession,
-      // };
-
-      // localStorage.setItem("session", JSON.stringify(sessionData));
-
-      setStage("settings");
-    } catch (error) {
-      console.error("Error validating verification code:", error);
-      throttledToast(
-        "Couldn't validate your verification code. Please try again.",
-        "error"
-      );
-    }
-  };
-
-  const handleSettingsSubmit = async () => {
-    const formData = new FormData();
-
-    formData.append("token", token);
-    formData.append("year", year?.value || "");
-    formData.append("mode", mode?.value || "");
-
-    // if left blank, a default song is used
-    if (file) {
-      formData.append("file", file);
-    }
-
-    try {
-      const response = await axios.post(`${BASE_URL}/video`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-        params: {
-          phone: `${countryCode}${phoneNumber}`,
-          berealToken,
-        },
-      });
-
-      if (response.status === 401) {
-        setError(
-          "An unexpected error occurred in creating your video. Please refresh the page and try again."
-        );
-        setStage("phoneInput");
-        return;
-      }
-
-      setTaskId(response.data?.taskId);
-
-      setStage("processing");
-    } catch (error) {
-      console.error("Error submitting settings:", error);
-      throttledToast(
-        "Couldn't submit your settings. Please try again.",
-        "error"
-      );
-    }
-  };
-
-  const videoUrl = `${BASE_URL}/video/${videoFilename}?phone=${countryCode}${phoneNumber}&berealToken=${berealToken}`;
+  }
 
   return (
-    <div className="w-screen p-6 flex flex-col items-center justify-center rounded-lg md:max-w-md max-w-xs mx-auto bg-subtle-radial text-white border border-1 border-white">
-      {stage === "phoneInput" && (
-        <PhoneInput
-          setCountryCode={setCountryCode}
-          setPhoneNumber={setPhoneNumber}
-          handlePhoneSubmit={handlePhoneSubmit}
-        />
+    <Card>
+      <p className="text-center mb-4">
+        Everything happens in your browser. Your photos never leave your
+        device.
+      </p>
+      <label htmlFor="photos" className="block mb-1 text-sm">
+        Photos*
+      </label>
+      <input
+        id="photos"
+        className={inputClassName}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
+      />
+      <label htmlFor="song" className="block mb-1 text-sm">
+        Song (optional; photos change on the beat)
+      </label>
+      <input
+        id="song"
+        className={inputClassName}
+        type="file"
+        accept="audio/*"
+        onChange={(e) => setSong(e.target.files?.[0] ?? null)}
+      />
+      <label htmlFor="mode" className="block mb-1 text-sm">
+        Length
+      </label>
+      <select
+        id="mode"
+        className="block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-[#0f0f0f]"
+        value={mode}
+        onChange={(e) => setMode(e.target.value as Mode)}
+      >
+        <option value="classic">Classic (30 seconds)</option>
+        <option value="full">Full (one photo per beat)</option>
+      </select>
+      {progress ? (
+        <div className="w-full mt-6" role="status">
+          <div className="text-sm mb-1">
+            {STAGE_LABELS[progress.stage]}... {Math.round(progress.fraction * 100)}%
+          </div>
+          <div className="w-full h-2 bg-white/20 rounded">
+            <div
+              className="h-2 bg-white rounded"
+              style={{ width: `${progress.fraction * 100}%` }}
+            />
+          </div>
+        </div>
+      ) : (
+        <button
+          className="w-full mt-6 p-2 bg-white text-[#0f0f0f] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+          onClick={handleRender}
+          disabled={photos.length === 0}
+        >
+          Make my video
+        </button>
       )}
-      {stage === "otpInput" && (
-        <OtpInput
-          otpCode={otpCode}
-          setOtpCode={setOtpCode}
-          handleOtpSubmit={handleOtpSubmit}
-        />
-      )}
-      {stage === "settings" && (
-        <Settings
-          setYear={setYear}
-          setMode={setMode}
-          setFile={setFile}
-          handleSettingsSubmit={handleSettingsSubmit}
-          year={year}
-          mode={mode}
-          file={file}
-        />
-      )}
-      {stage === "processing" && (
-        <Processing
-          phone={`${countryCode}${phoneNumber}`}
-          berealToken={berealToken}
-          taskId={taskId}
-          setResult={setVideoFilename}
-          setError={setError}
-          setStage={setStage}
-        />
-      )}
-      {stage === "videoDisplay" && <Download href={videoUrl} />}
-    </div>
+    </Card>
   );
 };
+
+const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="w-screen p-6 flex flex-col items-center justify-center rounded-lg md:max-w-md max-w-xs mx-auto bg-subtle-radial text-white border border-1 border-white">
+    {children}
+  </div>
+);
+
+function useObjectUrl(blob: Blob | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) {
+      setUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(blob);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [blob]);
+  return url;
+}
 
 export default Form;

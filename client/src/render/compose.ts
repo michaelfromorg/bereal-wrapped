@@ -1,0 +1,105 @@
+export interface Memory {
+  takenAt: Date;
+  /** The back camera photo, shown full frame. */
+  primary: Blob;
+  /** The front camera selfie, shown as an inset when present. */
+  secondary: Blob | null;
+}
+
+// BeReal photos are 3:4; both dimensions must be even for yuv420p.
+export const FRAME_WIDTH = 1080;
+export const FRAME_HEIGHT = 1440;
+
+const INSET_SCALE = 0.3;
+const INSET_MARGIN = 36;
+const INSET_RADIUS = 32;
+const INSET_BORDER = 6;
+
+/**
+ * Draw one memory as a video frame: the primary photo filling the frame, the
+ * selfie inset in the top-left corner, and the date along the bottom.
+ */
+export async function composeFrame(memory: Memory): Promise<Blob> {
+  const canvas = new OffscreenCanvas(FRAME_WIDTH, FRAME_HEIGHT);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser can't draw to a canvas");
+
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+
+  const primary = await createImageBitmap(memory.primary);
+  drawCover(context, primary, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+  primary.close();
+
+  if (memory.secondary) {
+    const secondary = await createImageBitmap(memory.secondary);
+    const width = Math.round(FRAME_WIDTH * INSET_SCALE);
+    const height = Math.round(FRAME_HEIGHT * INSET_SCALE);
+
+    context.save();
+    context.beginPath();
+    context.roundRect(INSET_MARGIN, INSET_MARGIN, width, height, INSET_RADIUS);
+    context.lineWidth = INSET_BORDER * 2;
+    context.strokeStyle = "#000";
+    context.stroke();
+    context.clip();
+    drawCover(context, secondary, INSET_MARGIN, INSET_MARGIN, width, height);
+    context.restore();
+    secondary.close();
+  }
+
+  drawDateLabel(context, memory.takenAt);
+
+  return canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
+}
+
+/** Scale the image to cover the box, cropping whatever overflows. */
+function drawCover(
+  context: OffscreenCanvasRenderingContext2D,
+  image: ImageBitmap,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const sourceWidth = width / scale;
+  const sourceHeight = height / scale;
+  context.drawImage(
+    image,
+    (image.width - sourceWidth) / 2,
+    (image.height - sourceHeight) / 2,
+    sourceWidth,
+    sourceHeight,
+    x,
+    y,
+    width,
+    height
+  );
+}
+
+function drawDateLabel(context: OffscreenCanvasRenderingContext2D, date: Date) {
+  const text = date.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+
+  context.font = "600 44px -apple-system, 'Segoe UI', Roboto, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+
+  const paddingX = 28;
+  const height = 76;
+  const width = context.measureText(text).width + paddingX * 2;
+  const x = (FRAME_WIDTH - width) / 2;
+  const y = FRAME_HEIGHT - height - 56;
+
+  context.fillStyle = "rgba(0, 0, 0, 0.55)";
+  context.beginPath();
+  context.roundRect(x, y, width, height, height / 2);
+  context.fill();
+
+  context.fillStyle = "#fff";
+  context.fillText(text, FRAME_WIDTH / 2, y + height / 2);
+}
