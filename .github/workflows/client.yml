@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The deploy step pushes to the gh-pages branch; the default token is read-only.
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: client
