@@ -107,7 +107,7 @@ function drawDateLabel(
     day: "numeric",
   });
 
-  context.font = "600 44px -apple-system, 'Segoe UI', Roboto, sans-serif";
+  context.font = `600 44px ${FONT_FAMILY}`;
   context.textAlign = "center";
   context.textBaseline = "middle";
 
@@ -124,4 +124,38 @@ function drawDateLabel(
 
   context.fillStyle = "#fff";
   context.fillText(text, FRAME_WIDTH / 2, y + height / 2);
+}
+
+const FONT_FAMILY = "-apple-system, 'Segoe UI', Roboto, sans-serif";
+
+/** A title card: a large heading over a smaller line, centred on black. */
+export function drawCard(
+  context: OffscreenCanvasRenderingContext2D,
+  heading: string,
+  subheading: string,
+): void {
+  context.fillStyle = "#0f0f0f";
+  context.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+
+  const glow = context.createRadialGradient(
+    FRAME_WIDTH / 2,
+    FRAME_HEIGHT / 2,
+    0,
+    FRAME_WIDTH / 2,
+    FRAME_HEIGHT / 2,
+    FRAME_WIDTH * 0.7,
+  );
+  glow.addColorStop(0, "rgba(0, 118, 160, 0.45)");
+  glow.addColorStop(1, "rgba(0, 118, 160, 0)");
+  context.fillStyle = glow;
+  context.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = "#fff";
+  context.font = `800 200px ${FONT_FAMILY}`;
+  context.fillText(heading, FRAME_WIDTH / 2, FRAME_HEIGHT / 2 - 60);
+  context.fillStyle = "rgba(255, 255, 255, 0.75)";
+  context.font = `500 64px ${FONT_FAMILY}`;
+  context.fillText(subheading, FRAME_WIDTH / 2, FRAME_HEIGHT / 2 + 90);
 }

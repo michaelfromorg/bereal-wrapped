@@ -1,6 +1,6 @@
 import { decodeSong, fitAudio } from "./audio";
-import { drawMemory, type Memory } from "./compose";
-import type { EncodeJob } from "./job";
+import { drawCard, drawMemory, type Memory } from "./compose";
+import type { EncodeJob, Frame } from "./job";
 import { detectTempo } from "./tempo";
 import { type Mode, photoDurations } from "./timeline";
 
@@ -9,7 +9,12 @@ export type { Mode } from "./timeline";
 
 export type RenderStage = "analyzing" | "rendering";
 
+const INTRO_SECONDS = 1.5;
+const OUTRO_SECONDS = 2.5;
+
 export interface RenderInput {
+  /** The year the memories are from, for the intro card. */
+  year: number;
   memories: Memory[];
   song: File | null;
   mode: Mode;
@@ -33,13 +38,31 @@ export async function renderRecap(input: RenderInput): Promise<Blob> {
     ? detectTempo(decoded.getChannelData(0), decoded.sampleRate)
     : null;
   const durations = photoDurations(memories.length, mode, bpm);
-  const totalSeconds = durations.reduce((sum, d) => sum + d, 0);
+  const count = memories.length;
+  const frames: Frame[] = [
+    {
+      duration: INTRO_SECONDS,
+      draw: async (context) => drawCard(context, String(input.year), "Wrapped"),
+    },
+    ...memories.map((memory, i) => ({
+      duration: durations[i],
+      draw: (context: OffscreenCanvasRenderingContext2D) =>
+        drawMemory(context, memory, { showDate: showDates }),
+    })),
+    {
+      duration: OUTRO_SECONDS,
+      draw: async (context) =>
+        drawCard(
+          context,
+          String(count),
+          `${count === 1 ? "memory" : "memories"} and counting...`,
+        ),
+    },
+  ];
+  const totalSeconds = frames.reduce((sum, frame) => sum + frame.duration, 0);
 
   const job: EncodeJob = {
-    frames: memories.map((memory, i) => ({
-      duration: durations[i],
-      draw: (context) => drawMemory(context, memory, { showDate: showDates }),
-    })),
+    frames,
     song:
       input.song && decoded
         ? { file: input.song, audio: fitAudio(decoded, totalSeconds) }

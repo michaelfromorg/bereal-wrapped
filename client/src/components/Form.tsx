@@ -67,9 +67,11 @@ const Form: React.FC = () => {
   };
 
   const handleRender = async () => {
+    if (year === null) return;
     setVideo(null);
     try {
       const result = await renderRecap({
+        year,
         memories: memoriesInYear,
         song,
         mode,
