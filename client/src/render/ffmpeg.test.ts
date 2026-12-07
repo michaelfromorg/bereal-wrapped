@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { concatScript } from "./encode";
+import { concatScript } from "./ffmpeg";
 
 describe("concatScript", () => {
   it("lists each frame with its duration and repeats the last frame so its duration is honoured", () => {

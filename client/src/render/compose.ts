@@ -21,15 +21,24 @@ const INSET_MARGIN = 36;
 const INSET_RADIUS = 32;
 const INSET_BORDER = 6;
 
+export function createFrameCanvas(): {
+  canvas: OffscreenCanvas;
+  context: OffscreenCanvasRenderingContext2D;
+} {
+  const canvas = new OffscreenCanvas(FRAME_WIDTH, FRAME_HEIGHT);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser can't draw to a canvas");
+  return { canvas, context };
+}
+
 /**
  * Draw one memory as a video frame: the primary photo filling the frame, the
  * selfie inset in the top-left corner, and the date along the bottom.
  */
-export async function composeFrame(memory: Memory): Promise<Blob> {
-  const canvas = new OffscreenCanvas(FRAME_WIDTH, FRAME_HEIGHT);
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("This browser can't draw to a canvas");
-
+export async function drawFrame(
+  context: OffscreenCanvasRenderingContext2D,
+  memory: Memory,
+): Promise<void> {
   context.fillStyle = "#000";
   context.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
 
@@ -55,8 +64,6 @@ export async function composeFrame(memory: Memory): Promise<Blob> {
   }
 
   drawDateLabel(context, memory.takenAt);
-
-  return canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
 }
 
 /** Scale the image to cover the box, cropping whatever overflows. */

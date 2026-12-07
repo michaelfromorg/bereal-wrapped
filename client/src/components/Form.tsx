@@ -11,8 +11,7 @@ import Download from "./Download";
 
 const STAGE_LABELS: Record<RenderStage, string> = {
   analyzing: "Finding the beat",
-  composing: "Laying out photos",
-  encoding: "Encoding video",
+  rendering: "Making your video",
 };
 
 interface Progress {

@@ -1,12 +1,13 @@
-import { composeFrame, type Memory } from "./compose";
-import { encodeVideo } from "./encode";
+import { decodeSong, fitAudio } from "./audio";
+import type { Memory } from "./compose";
+import type { EncodeJob } from "./job";
 import { detectTempo } from "./tempo";
 import { type Mode, photoDurations } from "./timeline";
 
 export type { Memory, PhotoSource } from "./compose";
 export type { Mode } from "./timeline";
 
-export type RenderStage = "analyzing" | "composing" | "encoding";
+export type RenderStage = "analyzing" | "rendering";
 
 export interface RenderInput {
   memories: Memory[];
@@ -17,7 +18,7 @@ export interface RenderInput {
 
 /** Turn memories (and an optional song) into a recap mp4, entirely in the browser. */
 export async function renderRecap(input: RenderInput): Promise<Blob> {
-  const { song, mode, onProgress } = input;
+  const { mode, onProgress } = input;
   const memories = [...input.memories].sort(
     (a, b) => a.takenAt.getTime() - b.takenAt.getTime(),
   );
@@ -26,29 +27,37 @@ export async function renderRecap(input: RenderInput): Promise<Blob> {
   }
 
   onProgress("analyzing", 0);
-  const bpm = song ? await songTempo(song) : null;
+  const decoded = input.song ? await decodeSong(input.song) : null;
+  const bpm = decoded
+    ? detectTempo(decoded.getChannelData(0), decoded.sampleRate)
+    : null;
   const durations = photoDurations(memories.length, mode, bpm);
+  const totalSeconds = durations.reduce((sum, d) => sum + d, 0);
 
-  const frames: Blob[] = [];
-  for (const memory of memories) {
-    frames.push(await composeFrame(memory));
-    onProgress("composing", frames.length / memories.length);
-  }
-
-  return encodeVideo({
-    frames,
+  const job: EncodeJob = {
+    memories,
     durations,
-    song,
-    onProgress: (fraction) => onProgress("encoding", fraction),
-  });
-}
+    song:
+      input.song && decoded
+        ? { file: input.song, audio: fitAudio(decoded, totalSeconds) }
+        : null,
+    onProgress: (fraction) => onProgress("rendering", fraction),
+  };
 
-async function songTempo(song: File): Promise<number | null> {
-  const context = new AudioContext();
-  try {
-    const audio = await context.decodeAudioData(await song.arrayBuffer());
-    return detectTempo(audio.getChannelData(0), audio.sampleRate);
-  } finally {
-    await context.close();
+  // Encoders are loaded on demand to keep the page light. `?ffmpeg` in the
+  // URL forces the fallback encoder, for testing it.
+  const webCodecs = await import("./webcodecs");
+  const plan = new URLSearchParams(location.search).has("ffmpeg")
+    ? ({ usable: false, reason: "forced by ?ffmpeg" } as const)
+    : await webCodecs.planWebCodecs(job.song);
+  if (plan.usable) {
+    console.info(
+      `Encoding with WebCodecs (H.264, ${plan.audioCodec ?? "no audio"})`,
+    );
+    return webCodecs.encodeWithWebCodecs(job, plan.audioCodec);
   }
+
+  console.info(`Encoding with ffmpeg.wasm (${plan.reason})`);
+  const { encodeWithFFmpeg } = await import("./ffmpeg");
+  return encodeWithFFmpeg(job);
 }

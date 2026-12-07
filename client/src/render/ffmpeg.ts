@@ -2,6 +2,8 @@ import wasmURL from "@ffmpeg/core/wasm?url";
 import coreURL from "@ffmpeg/core?url";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 
+import { createFrameCanvas, drawFrame } from "./compose";
+import type { EncodeJob } from "./job";
 import { FPS } from "./timeline";
 
 /**
@@ -26,13 +28,6 @@ export function concatScript(fileNames: string[], durations: number[]): string {
   return `${lines.join("\n")}\n`;
 }
 
-export interface EncodeInput {
-  frames: Blob[];
-  durations: number[];
-  song: File | null;
-  onProgress: (fraction: number) => void;
-}
-
 let ffmpegPromise: Promise<FFmpeg> | null = null;
 
 function loadFFmpeg(): Promise<FFmpeg> {
@@ -45,34 +40,46 @@ function loadFFmpeg(): Promise<FFmpeg> {
 }
 
 /**
- * Encode JPEG frames (and an optional song) into an H.264/AAC mp4.
- *
- * The video's length is set by the photos; the song is looped or cut to fit.
+ * The fallback encoder, for browsers without WebCodecs H.264 encoding. It's
+ * much slower (software x264 in wasm) and downloads a 32 MB core, so it's only
+ * imported when needed. Frames are drawn as JPEGs, then ffmpeg encodes them
+ * with the song (looped or cut to fit) into an H.264/AAC mp4.
  */
-export async function encodeVideo(input: EncodeInput): Promise<Blob> {
-  const { frames, durations, song, onProgress } = input;
+export async function encodeWithFFmpeg(job: EncodeJob): Promise<Blob> {
+  const { memories, durations, song, onProgress } = job;
   const ffmpeg = await loadFFmpeg();
   const totalSeconds = durations.reduce((sum, d) => sum + d, 0);
 
-  const frameNames = frames.map(
+  // Drawing is the first half of the progress bar, encoding the second.
+  const { canvas, context } = createFrameCanvas();
+  const frameNames = memories.map(
     (_, i) => `frame-${String(i).padStart(5, "0")}.jpg`,
   );
-  for (let i = 0; i < frames.length; i++) {
+  for (let i = 0; i < memories.length; i++) {
+    await drawFrame(context, memories[i]);
+    const jpeg = await canvas.convertToBlob({
+      type: "image/jpeg",
+      quality: 0.9,
+    });
     await ffmpeg.writeFile(
       frameNames[i],
-      new Uint8Array(await frames[i].arrayBuffer()),
+      new Uint8Array(await jpeg.arrayBuffer()),
     );
+    onProgress((0.5 * (i + 1)) / memories.length);
   }
   await ffmpeg.writeFile("frames.txt", concatScript(frameNames, durations));
 
-  const songName = song ? `song${extension(song.name)}` : null;
+  const songName = song ? `song${extension(song.file.name)}` : null;
   if (song && songName) {
-    await ffmpeg.writeFile(songName, new Uint8Array(await song.arrayBuffer()));
+    await ffmpeg.writeFile(
+      songName,
+      new Uint8Array(await song.file.arrayBuffer()),
+    );
   }
 
   const reportProgress = ({ time }: { time: number }) => {
     // `time` is the output timestamp in microseconds.
-    onProgress(Math.min(1, time / 1_000_000 / totalSeconds));
+    onProgress(0.5 + 0.5 * Math.min(1, time / 1_000_000 / totalSeconds));
   };
   ffmpeg.on("progress", reportProgress);
 
