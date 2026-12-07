@@ -36,7 +36,7 @@ const OtpInput: React.FC<Props> = (props) => {
 
           if (!content) return;
 
-          setOtpCode(content.code);
+          setOtpCode((content as OTPCredential).code);
           handleOtpSubmit();
         } catch (error) {
           console.warn(error);

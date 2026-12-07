@@ -1,6 +1,6 @@
 import { Options } from "react-select";
 
-const IS_PRODUCTION = process.env.NODE_ENV === "production";
+const IS_PRODUCTION = import.meta.env.PROD;
 const BASE_URL = IS_PRODUCTION
   ? "https://api.bereal.michaeldemar.co"
   : "http://localhost:5000";

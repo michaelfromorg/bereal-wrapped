@@ -1,6 +1,5 @@
-interface CredentialType {
+interface OTPCredential extends Credential {
   code: string;
-  type: string;
 }
 
 interface CredentialRequestOptions {
