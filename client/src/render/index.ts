@@ -3,7 +3,7 @@ import { encodeVideo } from "./encode";
 import { detectTempo } from "./tempo";
 import { Mode, photoDurations } from "./timeline";
 
-export type { Memory } from "./compose";
+export type { Memory, PhotoSource } from "./compose";
 export type { Mode } from "./timeline";
 
 export type RenderStage = "analyzing" | "composing" | "encoding";
@@ -22,7 +22,7 @@ export async function renderRecap(input: RenderInput): Promise<Blob> {
     (a, b) => a.takenAt.getTime() - b.takenAt.getTime()
   );
   if (memories.length === 0) {
-    throw new Error("Pick at least one photo");
+    throw new Error("There are no BeReals to put in the video");
   }
 
   onProgress("analyzing", 0);

@@ -1,9 +1,15 @@
+/**
+ * Photos load lazily: a year of BeReals can be gigabytes, so only the photos
+ * for the frame being drawn are decompressed at a time.
+ */
+export type PhotoSource = () => Promise<Blob>;
+
 export interface Memory {
   takenAt: Date;
   /** The back camera photo, shown full frame. */
-  primary: Blob;
+  primary: PhotoSource;
   /** The front camera selfie, shown as an inset when present. */
-  secondary: Blob | null;
+  secondary: PhotoSource | null;
 }
 
 // BeReal photos are 3:4; both dimensions must be even for yuv420p.
@@ -27,12 +33,12 @@ export async function composeFrame(memory: Memory): Promise<Blob> {
   context.fillStyle = "#000";
   context.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
 
-  const primary = await createImageBitmap(memory.primary);
+  const primary = await createImageBitmap(await memory.primary());
   drawCover(context, primary, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
   primary.close();
 
   if (memory.secondary) {
-    const secondary = await createImageBitmap(memory.secondary);
+    const secondary = await createImageBitmap(await memory.secondary());
     const width = Math.round(FRAME_WIDTH * INSET_SCALE);
     const height = Math.round(FRAME_HEIGHT * INSET_SCALE);
 

@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 
 import Download from "./Download";
 
+import { BeRealExport, readExport, yearsWithMemories } from "../export/readExport";
 import { useThrottledToast } from "../hooks/useThrottledToast";
-import { Memory, Mode, RenderStage, renderRecap } from "../render";
+import { Mode, RenderStage, renderRecap } from "../render";
 
 const STAGE_LABELS: Record<RenderStage, string> = {
   analyzing: "Finding the beat",
@@ -19,20 +20,10 @@ interface Progress {
 const inputClassName =
   "block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-transparent file:mr-3 file:p-1 file:text-sm file:bg-white file:border-0 cursor-pointer";
 
-/**
- * Until the BeReal export can be read directly, each picked photo becomes a
- * memory with no selfie inset, dated by the file's modified time.
- */
-function memoriesFromPhotos(photos: File[]): Memory[] {
-  return photos.map((photo) => ({
-    takenAt: new Date(photo.lastModified),
-    primary: photo,
-    secondary: null,
-  }));
-}
-
 const Form: React.FC = () => {
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [beRealExport, setBeRealExport] = useState<BeRealExport | null>(null);
+  const [reading, setReading] = useState(false);
+  const [year, setYear] = useState<number | null>(null);
   const [song, setSong] = useState<File | null>(null);
   const [mode, setMode] = useState<Mode>("classic");
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -42,11 +33,37 @@ const Form: React.FC = () => {
 
   const videoUrl = useObjectUrl(video);
 
+  const years = beRealExport ? yearsWithMemories(beRealExport.memories) : [];
+  const memoriesInYear =
+    beRealExport?.memories.filter((m) => m.takenAt.getFullYear() === year) ?? [];
+
+  const handleExport = async (file: File | undefined) => {
+    setBeRealExport(null);
+    setYear(null);
+    if (!file) return;
+
+    setReading(true);
+    try {
+      const result = await readExport(file);
+      if (result.memories.length === 0) {
+        throttledToast("Couldn't find any BeReals in that export.", "error");
+        return;
+      }
+      setBeRealExport(result);
+      setYear(yearsWithMemories(result.memories)[0]);
+    } catch (error) {
+      console.error(error);
+      throttledToast(error instanceof Error ? error.message : String(error), "error");
+    } finally {
+      setReading(false);
+    }
+  };
+
   const handleRender = async () => {
     setVideo(null);
     try {
       const result = await renderRecap({
-        memories: memoriesFromPhotos(photos),
+        memories: memoriesInYear,
         song,
         mode,
         onProgress: (stage, fraction) => setProgress({ stage, fraction }),
@@ -83,17 +100,45 @@ const Form: React.FC = () => {
         Everything happens in your browser. Your photos never leave your
         device.
       </p>
-      <label htmlFor="photos" className="block mb-1 text-sm">
-        Photos*
+      <label htmlFor="export" className="block mb-1 text-sm">
+        BeReal export (ZIP)*
       </label>
       <input
-        id="photos"
+        id="export"
         className={inputClassName}
         type="file"
-        accept="image/*"
-        multiple
-        onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
+        accept=".zip,application/zip"
+        onChange={(e) => handleExport(e.target.files?.[0])}
       />
+      <p className="w-full text-xs text-white/70 -mt-2 mb-3">
+        {reading
+          ? "Reading your export..."
+          : "In BeReal: Settings > Help > Contact us > Request my data. It can take a few days to arrive."}
+      </p>
+      {beRealExport && year !== null && (
+        <>
+          <label htmlFor="year" className="block mb-1 text-sm">
+            Year
+          </label>
+          <select
+            id="year"
+            className="block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-[#0f0f0f]"
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <p className="w-full text-xs text-white/70 -mt-2 mb-3">
+            {memoriesInYear.length} BeReals in {year}
+            {beRealExport.skippedCount > 0 &&
+              ` (${beRealExport.skippedCount} in the export couldn't be used)`}
+          </p>
+        </>
+      )}
       <label htmlFor="song" className="block mb-1 text-sm">
         Song (optional; photos change on the beat)
       </label>
@@ -132,7 +177,7 @@ const Form: React.FC = () => {
         <button
           className="w-full mt-6 p-2 bg-white text-[#0f0f0f] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={handleRender}
-          disabled={photos.length === 0}
+          disabled={memoriesInYear.length === 0}
         >
           Make my video
         </button>

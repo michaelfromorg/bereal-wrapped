@@ -8,3 +8,6 @@ dist/
 .env.*.local
 
 npm-debug.log*
+
+# Test fixture (overrides a global *.zip ignore)
+!client/src/export/fixtures/*.zip
