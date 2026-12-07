@@ -1,6 +1,16 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --color-light-blue: #0076a0;
+  --color-dark-blue: #003e54;
+  --color-link: #69b8d7;
+  --color-link-dark: #5596b0;
+  --background-image-subtle-radial: radial-gradient(
+    circle at center,
+    #003e54 10%,
+    #0f0f0f 60%
+  );
+}
 
 body {
   margin: 0;

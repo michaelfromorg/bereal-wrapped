@@ -21,7 +21,7 @@ interface Progress {
 }
 
 const inputClassName =
-  "block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-transparent file:mr-3 file:p-1 file:text-sm file:bg-white file:border-0 cursor-pointer";
+  "block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-transparent file:mr-3 file:p-1 file:text-sm file:bg-white file:text-[#0f0f0f] file:rounded-sm file:px-2 file:border-0 cursor-pointer";
 
 const Form: React.FC = () => {
   const [beRealExport, setBeRealExport] = useState<BeRealExport | null>(null);
@@ -174,9 +174,9 @@ const Form: React.FC = () => {
             {STAGE_LABELS[progress.stage]}...{" "}
             {Math.round(progress.fraction * 100)}%
           </div>
-          <div className="w-full h-2 bg-white/20 rounded">
+          <div className="w-full h-2 bg-white/20 rounded-sm">
             <div
-              className="h-2 bg-white rounded"
+              className="h-2 bg-white rounded-sm"
               style={{ width: `${progress.fraction * 100}%` }}
             />
           </div>
@@ -196,7 +196,7 @@ const Form: React.FC = () => {
 };
 
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="w-screen p-6 flex flex-col items-center justify-center rounded-lg md:max-w-md max-w-xs mx-auto bg-subtle-radial text-white border border-1 border-white">
+  <div className="w-screen p-6 flex flex-col items-center justify-center rounded-lg md:max-w-md max-w-xs mx-auto bg-subtle-radial text-white border border-white">
     {children}
   </div>
 );

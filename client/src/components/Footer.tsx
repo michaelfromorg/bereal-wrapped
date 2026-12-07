@@ -18,7 +18,7 @@ const Footer: React.FC = () => {
       </div>
       <div className="max-w-sm flex flex-col justify-center items-center space-x-1 text-white">
         <a
-          className="text-link hover:text-link-dark focus:outline-none focus:ring-2 focus:ring-link focus:ring-opacity-50"
+          className="text-link hover:text-link-dark focus:outline-hidden focus:ring-2 focus:ring-link/50"
           href="https://michaeldemar.co"
           target="_blank"
           rel="noopener noreferrer"
@@ -26,7 +26,7 @@ const Footer: React.FC = () => {
           by Michael DeMarco
         </a>
         <a
-          className="text-link hover:text-link-dark focus:outline-none focus:ring-2 focus:ring-link focus:ring-opacity-50"
+          className="text-link hover:text-link-dark focus:outline-hidden focus:ring-2 focus:ring-link/50"
           href="https://buymeacoffee.com/michaelfromyeg"
           target="_blank"
           rel="noopener noreferrer"
@@ -34,7 +34,7 @@ const Footer: React.FC = () => {
           buy me a coffee
         </a>
         <a
-          className="text-link hover:text-link-dark focus:outline-none focus:ring-2 focus:ring-link focus:ring-opacity-50"
+          className="text-link hover:text-link-dark focus:outline-hidden focus:ring-2 focus:ring-link/50"
           href="https://github.com/michaelfromorg/bereal-wrapped"
           target="_blank"
           rel="noopener noreferrer"

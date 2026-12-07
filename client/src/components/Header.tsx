@@ -7,7 +7,7 @@ const Header: React.FC = () => {
       <h2 className="text-xl text-white">
         Turn a year of BeReals into a recap video.
       </h2>
-      <h3 className="text-md text-white">a.k.a, 📸➡️📺❗</h3>
+      <h3 className="text-white">a.k.a, 📸➡️📺❗</h3>
     </div>
   );
 };

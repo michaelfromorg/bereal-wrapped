@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["src/**", "*.ts", "*.cjs", "!src/**/fixtures"]
+    "includes": ["src/**", "*.ts", "!src/**/fixtures"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -20,15 +20,7 @@
   },
   "linter": {
     "rules": {
-      "preset": "recommended",
-      "suspicious": {
-        "noUnknownAtRules": {
-          "level": "error",
-          "options": {
-            "ignore": ["tailwind"]
-          }
-        }
-      }
+      "preset": "recommended"
     }
   },
   "assist": {

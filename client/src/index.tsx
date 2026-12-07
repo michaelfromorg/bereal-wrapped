@@ -2,7 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./components/App";
 
-import "react-toastify/dist/ReactToastify.css";
 import "./styles/z.css";
 
 const root = ReactDOM.createRoot(
