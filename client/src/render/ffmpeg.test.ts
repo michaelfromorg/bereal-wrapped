@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { concatScript } from "./encode";
+import { concatScript } from "./ffmpeg";
 
 describe("concatScript", () => {
   it("lists each frame with its duration and repeats the last frame so its duration is honoured", () => {
@@ -12,17 +12,19 @@ describe("concatScript", () => {
         "duration 2.5000",
         "file 'b.jpg'",
         "",
-      ].join("\n")
+      ].join("\n"),
     );
   });
 
   it("rejects mismatched frames and durations", () => {
     expect(() => concatScript(["a.jpg"], [0.5, 1])).toThrow(
-      "Each frame needs exactly one duration"
+      "Each frame needs exactly one duration",
     );
   });
 
   it("rejects an empty frame list", () => {
-    expect(() => concatScript([], [])).toThrow("Can't make a video without frames");
+    expect(() => concatScript([], [])).toThrow(
+      "Can't make a video without frames",
+    );
   });
 });

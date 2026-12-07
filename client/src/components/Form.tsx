@@ -1,15 +1,18 @@
-import React, { useEffect, useState } from "react";
-
-import Download from "./Download";
-
-import { BeRealExport, readExport, yearsWithMemories } from "../export/readExport";
+import type React from "react";
+import { useEffect, useState } from "react";
+import {
+  type BeRealExport,
+  readExport,
+  yearOf,
+  yearsWithMemories,
+} from "../export/readExport";
 import { useThrottledToast } from "../hooks/useThrottledToast";
-import { Mode, RenderStage, renderRecap } from "../render";
+import { type Mode, type RenderStage, renderRecap } from "../render";
+import Download from "./Download";
 
 const STAGE_LABELS: Record<RenderStage, string> = {
   analyzing: "Finding the beat",
-  composing: "Laying out photos",
-  encoding: "Encoding video",
+  rendering: "Making your video",
 };
 
 interface Progress {
@@ -18,7 +21,7 @@ interface Progress {
 }
 
 const inputClassName =
-  "block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-transparent file:mr-3 file:p-1 file:text-sm file:bg-white file:border-0 cursor-pointer";
+  "block w-full p-2 mt-1 mb-3 border border-white rounded-md bg-transparent file:mr-3 file:p-1 file:text-sm file:bg-white file:text-[#0f0f0f] file:rounded-sm file:px-2 file:border-0 cursor-pointer";
 
 const Form: React.FC = () => {
   const [beRealExport, setBeRealExport] = useState<BeRealExport | null>(null);
@@ -26,6 +29,7 @@ const Form: React.FC = () => {
   const [year, setYear] = useState<number | null>(null);
   const [song, setSong] = useState<File | null>(null);
   const [mode, setMode] = useState<Mode>("classic");
+  const [showDates, setShowDates] = useState(true);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [video, setVideo] = useState<Blob | null>(null);
 
@@ -35,7 +39,7 @@ const Form: React.FC = () => {
 
   const years = beRealExport ? yearsWithMemories(beRealExport.memories) : [];
   const memoriesInYear =
-    beRealExport?.memories.filter((m) => m.takenAt.getFullYear() === year) ?? [];
+    beRealExport?.memories.filter((m) => yearOf(m) === year) ?? [];
 
   const handleExport = async (file: File | undefined) => {
     setBeRealExport(null);
@@ -53,19 +57,25 @@ const Form: React.FC = () => {
       setYear(yearsWithMemories(result.memories)[0]);
     } catch (error) {
       console.error(error);
-      throttledToast(error instanceof Error ? error.message : String(error), "error");
+      throttledToast(
+        error instanceof Error ? error.message : String(error),
+        "error",
+      );
     } finally {
       setReading(false);
     }
   };
 
   const handleRender = async () => {
+    if (year === null) return;
     setVideo(null);
     try {
       const result = await renderRecap({
+        year,
         memories: memoriesInYear,
         song,
         mode,
+        showDates,
         onProgress: (stage, fraction) => setProgress({ stage, fraction }),
       });
       setVideo(result);
@@ -73,7 +83,7 @@ const Form: React.FC = () => {
       console.error(error);
       throttledToast(
         `Couldn't make your video: ${error instanceof Error ? error.message : error}`,
-        "error"
+        "error",
       );
     } finally {
       setProgress(null);
@@ -85,6 +95,7 @@ const Form: React.FC = () => {
       <Card>
         <Download href={videoUrl} />
         <button
+          type="button"
           className="w-full mt-3 p-2 border border-white rounded-md"
           onClick={() => setVideo(null)}
         >
@@ -97,8 +108,7 @@ const Form: React.FC = () => {
   return (
     <Card>
       <p className="text-center mb-4">
-        Everything happens in your browser. Your photos never leave your
-        device.
+        Everything happens in your browser. Your photos never leave your device.
       </p>
       <label htmlFor="export" className="block mb-1 text-sm">
         BeReal export (ZIP)*
@@ -161,20 +171,30 @@ const Form: React.FC = () => {
         <option value="classic">Classic (30 seconds)</option>
         <option value="full">Full (one photo per beat)</option>
       </select>
+      <label className="flex items-center gap-2 w-full mb-3 text-sm cursor-pointer">
+        <input
+          type="checkbox"
+          checked={showDates}
+          onChange={(e) => setShowDates(e.target.checked)}
+        />
+        Show the date on each photo
+      </label>
       {progress ? (
         <div className="w-full mt-6" role="status">
           <div className="text-sm mb-1">
-            {STAGE_LABELS[progress.stage]}... {Math.round(progress.fraction * 100)}%
+            {STAGE_LABELS[progress.stage]}...{" "}
+            {Math.round(progress.fraction * 100)}%
           </div>
-          <div className="w-full h-2 bg-white/20 rounded">
+          <div className="w-full h-2 bg-white/20 rounded-sm">
             <div
-              className="h-2 bg-white rounded"
+              className="h-2 bg-white rounded-sm"
               style={{ width: `${progress.fraction * 100}%` }}
             />
           </div>
         </div>
       ) : (
         <button
+          type="button"
           className="w-full mt-6 p-2 bg-white text-[#0f0f0f] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={handleRender}
           disabled={memoriesInYear.length === 0}
@@ -187,7 +207,7 @@ const Form: React.FC = () => {
 };
 
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="w-screen p-6 flex flex-col items-center justify-center rounded-lg md:max-w-md max-w-xs mx-auto bg-subtle-radial text-white border border-1 border-white">
+  <div className="w-screen p-6 flex flex-col items-center justify-center rounded-lg md:max-w-md max-w-xs mx-auto bg-subtle-radial text-white border border-white">
     {children}
   </div>
 );
