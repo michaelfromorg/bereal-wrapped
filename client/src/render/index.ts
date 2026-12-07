@@ -1,5 +1,5 @@
 import { decodeSong, fitAudio } from "./audio";
-import type { Memory } from "./compose";
+import { drawMemory, type Memory } from "./compose";
 import type { EncodeJob } from "./job";
 import { detectTempo } from "./tempo";
 import { type Mode, photoDurations } from "./timeline";
@@ -13,12 +13,13 @@ export interface RenderInput {
   memories: Memory[];
   song: File | null;
   mode: Mode;
+  showDates: boolean;
   onProgress: (stage: RenderStage, fraction: number) => void;
 }
 
 /** Turn memories (and an optional song) into a recap mp4, entirely in the browser. */
 export async function renderRecap(input: RenderInput): Promise<Blob> {
-  const { mode, onProgress } = input;
+  const { mode, showDates, onProgress } = input;
   const memories = [...input.memories].sort(
     (a, b) => a.takenAt.getTime() - b.takenAt.getTime(),
   );
@@ -35,8 +36,10 @@ export async function renderRecap(input: RenderInput): Promise<Blob> {
   const totalSeconds = durations.reduce((sum, d) => sum + d, 0);
 
   const job: EncodeJob = {
-    memories,
-    durations,
+    frames: memories.map((memory, i) => ({
+      duration: durations[i],
+      draw: (context) => drawMemory(context, memory, { showDate: showDates }),
+    })),
     song:
       input.song && decoded
         ? { file: input.song, audio: fitAudio(decoded, totalSeconds) }

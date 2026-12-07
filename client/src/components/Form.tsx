@@ -29,6 +29,7 @@ const Form: React.FC = () => {
   const [year, setYear] = useState<number | null>(null);
   const [song, setSong] = useState<File | null>(null);
   const [mode, setMode] = useState<Mode>("classic");
+  const [showDates, setShowDates] = useState(true);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [video, setVideo] = useState<Blob | null>(null);
 
@@ -72,6 +73,7 @@ const Form: React.FC = () => {
         memories: memoriesInYear,
         song,
         mode,
+        showDates,
         onProgress: (stage, fraction) => setProgress({ stage, fraction }),
       });
       setVideo(result);
@@ -167,6 +169,14 @@ const Form: React.FC = () => {
         <option value="classic">Classic (30 seconds)</option>
         <option value="full">Full (one photo per beat)</option>
       </select>
+      <label className="flex items-center gap-2 w-full mb-3 text-sm cursor-pointer">
+        <input
+          type="checkbox"
+          checked={showDates}
+          onChange={(e) => setShowDates(e.target.checked)}
+        />
+        Show the date on each photo
+      </label>
       {progress ? (
         <div className="w-full mt-6" role="status">
           <div className="text-sm mb-1">

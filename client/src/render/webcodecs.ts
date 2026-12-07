@@ -10,12 +10,7 @@ import {
   QUALITY_HIGH,
 } from "mediabunny";
 
-import {
-  createFrameCanvas,
-  drawFrame,
-  FRAME_HEIGHT,
-  FRAME_WIDTH,
-} from "./compose";
+import { createFrameCanvas, FRAME_HEIGHT, FRAME_WIDTH } from "./compose";
 import type { EncodeJob } from "./job";
 
 export type WebCodecsPlan =
@@ -54,15 +49,15 @@ export async function planWebCodecs(
 }
 
 /**
- * Encode with the browser's own (usually hardware) H.264 encoder. Each photo
- * becomes a single frame that lasts its whole duration, so the work scales
- * with the number of photos rather than the video's length.
+ * Encode with the browser's own (usually hardware) H.264 encoder. Each frame
+ * is encoded once and lasts its whole duration, so the work scales with the
+ * number of photos rather than the video's length.
  */
 export async function encodeWithWebCodecs(
   job: EncodeJob,
   audioCodec: AudioCodec | null,
 ): Promise<Blob> {
-  const { memories, durations, song, onProgress } = job;
+  const { frames, song, onProgress } = job;
   const { canvas, context } = createFrameCanvas();
 
   const output = new Output({
@@ -84,11 +79,11 @@ export async function encodeWithWebCodecs(
   await output.start();
   try {
     let timestamp = 0;
-    for (let i = 0; i < memories.length; i++) {
-      await drawFrame(context, memories[i]);
-      await video.add(timestamp, durations[i]);
-      timestamp += durations[i];
-      onProgress((i + 1) / memories.length);
+    for (let i = 0; i < frames.length; i++) {
+      await frames[i].draw(context);
+      await video.add(timestamp, frames[i].duration);
+      timestamp += frames[i].duration;
+      onProgress((i + 1) / frames.length);
     }
     video.close();
 

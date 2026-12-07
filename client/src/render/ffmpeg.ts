@@ -2,7 +2,7 @@ import wasmURL from "@ffmpeg/core/wasm?url";
 import coreURL from "@ffmpeg/core?url";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 
-import { createFrameCanvas, drawFrame } from "./compose";
+import { createFrameCanvas } from "./compose";
 import type { EncodeJob } from "./job";
 import { FPS } from "./timeline";
 
@@ -46,17 +46,18 @@ function loadFFmpeg(): Promise<FFmpeg> {
  * with the song (looped or cut to fit) into an H.264/AAC mp4.
  */
 export async function encodeWithFFmpeg(job: EncodeJob): Promise<Blob> {
-  const { memories, durations, song, onProgress } = job;
+  const { frames, song, onProgress } = job;
+  const durations = frames.map((frame) => frame.duration);
   const ffmpeg = await loadFFmpeg();
   const totalSeconds = durations.reduce((sum, d) => sum + d, 0);
 
   // Drawing is the first half of the progress bar, encoding the second.
   const { canvas, context } = createFrameCanvas();
-  const frameNames = memories.map(
+  const frameNames = frames.map(
     (_, i) => `frame-${String(i).padStart(5, "0")}.jpg`,
   );
-  for (let i = 0; i < memories.length; i++) {
-    await drawFrame(context, memories[i]);
+  for (let i = 0; i < frames.length; i++) {
+    await frames[i].draw(context);
     const jpeg = await canvas.convertToBlob({
       type: "image/jpeg",
       quality: 0.9,
@@ -65,7 +66,7 @@ export async function encodeWithFFmpeg(job: EncodeJob): Promise<Blob> {
       frameNames[i],
       new Uint8Array(await jpeg.arrayBuffer()),
     );
-    onProgress((0.5 * (i + 1)) / memories.length);
+    onProgress((0.5 * (i + 1)) / frames.length);
   }
   await ffmpeg.writeFile("frames.txt", concatScript(frameNames, durations));
 

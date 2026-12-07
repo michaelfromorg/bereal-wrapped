@@ -35,11 +35,13 @@ export function createFrameCanvas(): {
 
 /**
  * Draw one memory as a video frame: the primary photo filling the frame, the
- * selfie inset in the top-left corner, and the date along the bottom.
+ * selfie inset in the top-left corner, and optionally the date along the
+ * bottom.
  */
-export async function drawFrame(
+export async function drawMemory(
   context: OffscreenCanvasRenderingContext2D,
   memory: Memory,
+  { showDate }: { showDate: boolean },
 ): Promise<void> {
   context.fillStyle = "#000";
   context.fillRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
@@ -65,7 +67,7 @@ export async function drawFrame(
     secondary.close();
   }
 
-  drawDateLabel(context, memory.takenAt, memory.timeZone);
+  if (showDate) drawDateLabel(context, memory.takenAt, memory.timeZone);
 }
 
 /** Scale the image to cover the box, cropping whatever overflows. */
