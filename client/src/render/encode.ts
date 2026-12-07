@@ -1,6 +1,6 @@
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import coreURL from "@ffmpeg/core?url";
 import wasmURL from "@ffmpeg/core/wasm?url";
+import coreURL from "@ffmpeg/core?url";
+import { FFmpeg } from "@ffmpeg/ffmpeg";
 
 import { FPS } from "./timeline";
 
@@ -23,7 +23,7 @@ export function concatScript(fileNames: string[], durations: number[]): string {
     lines.push(`file '${name}'`, `duration ${durations[i].toFixed(4)}`);
   });
   lines.push(`file '${fileNames[fileNames.length - 1]}'`);
-  return lines.join("\n") + "\n";
+  return `${lines.join("\n")}\n`;
 }
 
 export interface EncodeInput {
@@ -55,12 +55,12 @@ export async function encodeVideo(input: EncodeInput): Promise<Blob> {
   const totalSeconds = durations.reduce((sum, d) => sum + d, 0);
 
   const frameNames = frames.map(
-    (_, i) => `frame-${String(i).padStart(5, "0")}.jpg`
+    (_, i) => `frame-${String(i).padStart(5, "0")}.jpg`,
   );
   for (let i = 0; i < frames.length; i++) {
     await ffmpeg.writeFile(
       frameNames[i],
-      new Uint8Array(await frames[i].arrayBuffer())
+      new Uint8Array(await frames[i].arrayBuffer()),
     );
   }
   await ffmpeg.writeFile("frames.txt", concatScript(frameNames, durations));
@@ -78,22 +78,39 @@ export async function encodeVideo(input: EncodeInput): Promise<Blob> {
 
   const args = ["-f", "concat", "-safe", "0", "-i", "frames.txt"];
   if (songName) {
-    args.push("-stream_loop", "-1", "-i", songName, "-map", "0:v", "-map", "1:a");
+    args.push(
+      "-stream_loop",
+      "-1",
+      "-i",
+      songName,
+      "-map",
+      "0:v",
+      "-map",
+      "1:a",
+    );
     args.push("-c:a", "aac", "-b:a", "192k");
   }
   // Constant frame rate: each photo is held for a whole number of frames, so
   // timing is exact and the final hold survives in every player. (Variable
   // frame rate from the concat demuxer dropped or shortened the last frame.)
   args.push(
-    "-vf", `fps=${FPS}`,
-    "-c:v", "libx264",
-    "-preset", "veryfast",
-    "-tune", "stillimage",
-    "-crf", "23",
-    "-pix_fmt", "yuv420p",
-    "-movflags", "+faststart",
-    "-t", totalSeconds.toFixed(3),
-    "out.mp4"
+    "-vf",
+    `fps=${FPS}`,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-tune",
+    "stillimage",
+    "-crf",
+    "23",
+    "-pix_fmt",
+    "yuv420p",
+    "-movflags",
+    "+faststart",
+    "-t",
+    totalSeconds.toFixed(3),
+    "out.mp4",
   );
 
   try {

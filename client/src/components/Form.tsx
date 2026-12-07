@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from "react";
-
-import Download from "./Download";
-
-import { BeRealExport, readExport, yearsWithMemories } from "../export/readExport";
+import type React from "react";
+import { useEffect, useState } from "react";
+import {
+  type BeRealExport,
+  readExport,
+  yearsWithMemories,
+} from "../export/readExport";
 import { useThrottledToast } from "../hooks/useThrottledToast";
-import { Mode, RenderStage, renderRecap } from "../render";
+import { type Mode, type RenderStage, renderRecap } from "../render";
+import Download from "./Download";
 
 const STAGE_LABELS: Record<RenderStage, string> = {
   analyzing: "Finding the beat",
@@ -35,7 +38,8 @@ const Form: React.FC = () => {
 
   const years = beRealExport ? yearsWithMemories(beRealExport.memories) : [];
   const memoriesInYear =
-    beRealExport?.memories.filter((m) => m.takenAt.getFullYear() === year) ?? [];
+    beRealExport?.memories.filter((m) => m.takenAt.getFullYear() === year) ??
+    [];
 
   const handleExport = async (file: File | undefined) => {
     setBeRealExport(null);
@@ -53,7 +57,10 @@ const Form: React.FC = () => {
       setYear(yearsWithMemories(result.memories)[0]);
     } catch (error) {
       console.error(error);
-      throttledToast(error instanceof Error ? error.message : String(error), "error");
+      throttledToast(
+        error instanceof Error ? error.message : String(error),
+        "error",
+      );
     } finally {
       setReading(false);
     }
@@ -73,7 +80,7 @@ const Form: React.FC = () => {
       console.error(error);
       throttledToast(
         `Couldn't make your video: ${error instanceof Error ? error.message : error}`,
-        "error"
+        "error",
       );
     } finally {
       setProgress(null);
@@ -85,6 +92,7 @@ const Form: React.FC = () => {
       <Card>
         <Download href={videoUrl} />
         <button
+          type="button"
           className="w-full mt-3 p-2 border border-white rounded-md"
           onClick={() => setVideo(null)}
         >
@@ -97,8 +105,7 @@ const Form: React.FC = () => {
   return (
     <Card>
       <p className="text-center mb-4">
-        Everything happens in your browser. Your photos never leave your
-        device.
+        Everything happens in your browser. Your photos never leave your device.
       </p>
       <label htmlFor="export" className="block mb-1 text-sm">
         BeReal export (ZIP)*
@@ -164,7 +171,8 @@ const Form: React.FC = () => {
       {progress ? (
         <div className="w-full mt-6" role="status">
           <div className="text-sm mb-1">
-            {STAGE_LABELS[progress.stage]}... {Math.round(progress.fraction * 100)}%
+            {STAGE_LABELS[progress.stage]}...{" "}
+            {Math.round(progress.fraction * 100)}%
           </div>
           <div className="w-full h-2 bg-white/20 rounded">
             <div
@@ -175,6 +183,7 @@ const Form: React.FC = () => {
         </div>
       ) : (
         <button
+          type="button"
           className="w-full mt-6 p-2 bg-white text-[#0f0f0f] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={handleRender}
           disabled={memoriesInYear.length === 0}

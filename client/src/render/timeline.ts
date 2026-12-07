@@ -19,7 +19,7 @@ const END_HOLD_SECONDS = 2;
 export function photoDurations(
   photoCount: number,
   mode: Mode,
-  bpm: number | null
+  bpm: number | null,
 ): number[] {
   if (photoCount === 0) return [];
 
@@ -31,7 +31,7 @@ export function photoDurations(
         : FALLBACK_SECONDS_PER_PHOTO;
 
   const durations = Array<number>(photoCount).fill(
-    Math.max(perPhoto, MIN_SECONDS_PER_PHOTO)
+    Math.max(perPhoto, MIN_SECONDS_PER_PHOTO),
   );
   durations[photoCount - 1] += END_HOLD_SECONDS;
   return durations;

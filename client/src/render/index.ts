@@ -1,7 +1,7 @@
-import { composeFrame, Memory } from "./compose";
+import { composeFrame, type Memory } from "./compose";
 import { encodeVideo } from "./encode";
 import { detectTempo } from "./tempo";
-import { Mode, photoDurations } from "./timeline";
+import { type Mode, photoDurations } from "./timeline";
 
 export type { Memory, PhotoSource } from "./compose";
 export type { Mode } from "./timeline";
@@ -19,7 +19,7 @@ export interface RenderInput {
 export async function renderRecap(input: RenderInput): Promise<Blob> {
   const { song, mode, onProgress } = input;
   const memories = [...input.memories].sort(
-    (a, b) => a.takenAt.getTime() - b.takenAt.getTime()
+    (a, b) => a.takenAt.getTime() - b.takenAt.getTime(),
   );
   if (memories.length === 0) {
     throw new Error("There are no BeReals to put in the video");

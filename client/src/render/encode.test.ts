@@ -12,17 +12,19 @@ describe("concatScript", () => {
         "duration 2.5000",
         "file 'b.jpg'",
         "",
-      ].join("\n")
+      ].join("\n"),
     );
   });
 
   it("rejects mismatched frames and durations", () => {
     expect(() => concatScript(["a.jpg"], [0.5, 1])).toThrow(
-      "Each frame needs exactly one duration"
+      "Each frame needs exactly one duration",
     );
   });
 
   it("rejects an empty frame list", () => {
-    expect(() => concatScript([], [])).toThrow("Can't make a video without frames");
+    expect(() => concatScript([], [])).toThrow(
+      "Can't make a video without frames",
+    );
   });
 });

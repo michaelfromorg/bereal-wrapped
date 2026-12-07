@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import { toast, ToastOptions } from "react-toastify";
+import { type ToastOptions, toast } from "react-toastify";
 
 export type ReducedTypeOptions = "info" | "success" | "warning" | "error";
 
@@ -16,7 +16,7 @@ export const useThrottledToast = (limit: number = 3000) => {
     (
       message: string,
       type: ReducedTypeOptions = "info",
-      options?: ToastOptions
+      options?: ToastOptions,
     ): void => {
       const now = Date.now();
 
@@ -35,7 +35,7 @@ export const useThrottledToast = (limit: number = 3000) => {
         });
       }
     },
-    [limit]
+    [limit],
   );
 
   return showToast;

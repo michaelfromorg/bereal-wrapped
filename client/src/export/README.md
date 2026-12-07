@@ -18,16 +18,22 @@ A `memories.json` entry:
 
 ```json
 {
-  "frontImage": { "bucket": "storage.bere.al", "width": 1500, "height": 2000,
-                  "path": "/Photos/<user id>/bereal/<name>.webp",
-                  "mediaType": "image", "mimeType": "image/webp" },
-  "backImage":  { "...": "same shape" },
-  "btsMedia":   { "...": "optional, mediaType video" },
+  "frontImage": {
+    "bucket": "storage.bere.al",
+    "width": 1500,
+    "height": 2000,
+    "path": "/Photos/<user id>/bereal/<name>.webp",
+    "mediaType": "image",
+    "mimeType": "image/webp"
+  },
+  "backImage": { "...": "same shape" },
+  "btsMedia": { "...": "optional, mediaType video" },
   "isLate": false,
   "date": "2025-06-01",
   "takenTime": "2025-06-01T16:20:45.511Z",
   "berealMoment": "2025-06-01T16:19:00.000Z",
-  "caption": "optional", "location": { "latitude": 0, "longitude": 0 }
+  "caption": "optional",
+  "location": { "latitude": 0, "longitude": 0 }
 }
 ```
 

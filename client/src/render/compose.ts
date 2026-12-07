@@ -66,7 +66,7 @@ function drawCover(
   x: number,
   y: number,
   width: number,
-  height: number
+  height: number,
 ) {
   const scale = Math.max(width / image.width, height / image.height);
   const sourceWidth = width / scale;
@@ -80,7 +80,7 @@ function drawCover(
     x,
     y,
     width,
-    height
+    height,
   );
 }
 

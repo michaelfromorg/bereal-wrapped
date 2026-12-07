@@ -25,6 +25,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
 
       - run: npm ci
+      - run: npm run lint
       - run: npx vitest run --passWithNoTests
       - run: npm run build
 

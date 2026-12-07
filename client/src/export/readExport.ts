@@ -1,4 +1,10 @@
-import { BlobReader, BlobWriter, Entry, FileEntry, ZipReader } from "@zip.js/zip.js";
+import {
+  BlobReader,
+  BlobWriter,
+  type Entry,
+  type FileEntry,
+  ZipReader,
+} from "@zip.js/zip.js";
 
 import type { Memory } from "../render";
 
@@ -48,7 +54,9 @@ export async function readExport(zip: Blob): Promise<BeRealExport> {
   try {
     entries = await new ZipReader(new BlobReader(zip)).getEntries();
   } catch {
-    throw new ExportError("That file isn't a ZIP. Pick the export ZIP BeReal sent you.");
+    throw new ExportError(
+      "That file isn't a ZIP. Pick the export ZIP BeReal sent you.",
+    );
   }
 
   const files = new Map<string, FileEntry>();
@@ -61,21 +69,24 @@ export async function readExport(zip: Blob): Promise<BeRealExport> {
     .sort((a, b) => a.filename.length - b.filename.length)[0];
   if (!memoriesFile) {
     throw new ExportError(
-      "Couldn't find memories.json in that ZIP. Is it a BeReal data export?"
+      "Couldn't find memories.json in that ZIP. Is it a BeReal data export?",
     );
   }
   const root = memoriesFile.filename.slice(0, -"memories.json".length);
 
   const rawMemories: unknown = JSON.parse(
-    await (await memoriesFile.getData(new BlobWriter())).text()
+    await (await memoriesFile.getData(new BlobWriter())).text(),
   );
   if (!Array.isArray(rawMemories)) {
-    throw new ExportError("memories.json isn't in the format this app expects.");
+    throw new ExportError(
+      "memories.json isn't in the format this app expects.",
+    );
   }
 
   const findPhoto = (media: RawMedia | undefined): FileEntry | null => {
     if (!media || typeof media.path !== "string") return null;
-    if (media.mediaType !== undefined && media.mediaType !== "image") return null;
+    if (media.mediaType !== undefined && media.mediaType !== "image")
+      return null;
     for (const candidate of candidatePaths(media.path)) {
       const entry = files.get(root + candidate);
       if (entry) return entry;
@@ -89,8 +100,14 @@ export async function readExport(zip: Blob): Promise<BeRealExport> {
 
   for (const raw of rawMemories as RawMemory[]) {
     const back = findPhoto(raw?.backImage);
-    const takenAt = new Date(typeof raw?.takenTime === "string" ? raw.takenTime : NaN);
-    if (!back || Number.isNaN(takenAt.getTime()) || seenPhotos.has(back.filename)) {
+    const takenAt = new Date(
+      typeof raw?.takenTime === "string" ? raw.takenTime : NaN,
+    );
+    if (
+      !back ||
+      Number.isNaN(takenAt.getTime()) ||
+      seenPhotos.has(back.filename)
+    ) {
       skippedCount++;
       continue;
     }

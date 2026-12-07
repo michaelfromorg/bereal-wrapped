@@ -13,7 +13,7 @@ const DOUBLE_TEMPO_THRESHOLD = 0.7;
  */
 export function detectTempo(
   samples: Float32Array,
-  sampleRate: number
+  sampleRate: number,
 ): number | null {
   const envelope = onsetEnvelope(samples);
   const framesPerSecond = sampleRate / HOP_SIZE;
@@ -47,7 +47,9 @@ export function detectTempo(
   const halfLag = Math.round(bestLag / 2);
   if (halfLag - 1 >= minLag) {
     const candidates = [halfLag - 1, halfLag, halfLag + 1];
-    const doubleTempoLag = candidates.reduce((a, b) => (score(b) > score(a) ? b : a));
+    const doubleTempoLag = candidates.reduce((a, b) =>
+      score(b) > score(a) ? b : a,
+    );
     if (score(doubleTempoLag) >= bestScore * DOUBLE_TEMPO_THRESHOLD) {
       bestLag = doubleTempoLag;
     }
@@ -55,7 +57,11 @@ export function detectTempo(
 
   // Refine the integer lag with a parabola through its neighbours; the hop
   // size is coarse enough that an integer lag can be off by a couple of BPM.
-  const [left, mid, right] = [score(bestLag - 1), score(bestLag), score(bestLag + 1)];
+  const [left, mid, right] = [
+    score(bestLag - 1),
+    score(bestLag),
+    score(bestLag + 1),
+  ];
   const denominator = left - 2 * mid + right;
   const offset = denominator === 0 ? 0 : (0.5 * (left - right)) / denominator;
 

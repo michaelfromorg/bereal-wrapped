@@ -36,7 +36,9 @@ describe("detectTempo", () => {
   });
 
   it("returns null for silence", () => {
-    expect(detectTempo(new Float32Array(SAMPLE_RATE * 10), SAMPLE_RATE)).toBeNull();
+    expect(
+      detectTempo(new Float32Array(SAMPLE_RATE * 10), SAMPLE_RATE),
+    ).toBeNull();
   });
 
   it("returns null for audio too short to hold two slow beats", () => {

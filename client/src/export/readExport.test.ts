@@ -1,22 +1,38 @@
 // @vitest-environment node
 import { readFile } from "node:fs/promises";
-import { BlobWriter, TextReader, Uint8ArrayReader, ZipWriter } from "@zip.js/zip.js";
+import {
+  BlobWriter,
+  TextReader,
+  Uint8ArrayReader,
+  ZipWriter,
+} from "@zip.js/zip.js";
 import { describe, expect, it } from "vitest";
 
-import { candidatePaths, ExportError, readExport, yearsWithMemories } from "./readExport";
+import {
+  candidatePaths,
+  ExportError,
+  readExport,
+  yearsWithMemories,
+} from "./readExport";
 
 async function fixtureExport(): Promise<Blob> {
-  const bytes = await readFile(new URL("./fixtures/bereal-export.zip", import.meta.url));
+  const bytes = await readFile(
+    new URL("./fixtures/bereal-export.zip", import.meta.url),
+  );
   return new Blob([bytes]);
 }
 
 /** A ZIP built in memory: file name -> text contents (or bytes for photos). */
-async function zipOf(files: Record<string, string | Uint8Array>): Promise<Blob> {
+async function zipOf(
+  files: Record<string, string | Uint8Array>,
+): Promise<Blob> {
   const writer = new ZipWriter(new BlobWriter("application/zip"));
   for (const [name, contents] of Object.entries(files)) {
     await writer.add(
       name,
-      typeof contents === "string" ? new TextReader(contents) : new Uint8ArrayReader(contents)
+      typeof contents === "string"
+        ? new TextReader(contents)
+        : new Uint8ArrayReader(contents),
     );
   }
   return writer.close();
@@ -53,9 +69,9 @@ describe("readExport with the fixture export", () => {
   it("uses the front camera photo as the selfie inset", async () => {
     const { memories } = await readExport(await fixtureExport());
 
-    const secondary = await memories[0].secondary!();
+    const secondary = await memories[0].secondary?.();
 
-    expect(secondary.size).toBe(1070);
+    expect(secondary?.size).toBe(1070);
   });
 
   it("finds legacy photos stored under the user id folder", async () => {
@@ -114,7 +130,10 @@ describe("readExport with other ZIP layouts", () => {
   it("skips a memory with an unreadable timestamp", async () => {
     const zip = await zipOf({
       "memories.json": JSON.stringify([
-        { backImage: { path: "Photos/u/post/b.webp" }, takenTime: "yesterday-ish" },
+        {
+          backImage: { path: "Photos/u/post/b.webp" },
+          takenTime: "yesterday-ish",
+        },
       ]),
       "Photos/post/b.webp": new Uint8Array([1]),
     });
@@ -128,13 +147,17 @@ describe("readExport with other ZIP layouts", () => {
     const zip = await zipOf({ "posts.json": "[]" });
 
     await expect(readExport(zip)).rejects.toThrow(
-      new ExportError("Couldn't find memories.json in that ZIP. Is it a BeReal data export?")
+      new ExportError(
+        "Couldn't find memories.json in that ZIP. Is it a BeReal data export?",
+      ),
     );
   });
 
   it("explains when the file isn't a ZIP at all", async () => {
     await expect(readExport(new Blob(["not a zip"]))).rejects.toThrow(
-      new ExportError("That file isn't a ZIP. Pick the export ZIP BeReal sent you.")
+      new ExportError(
+        "That file isn't a ZIP. Pick the export ZIP BeReal sent you.",
+      ),
     );
   });
 });

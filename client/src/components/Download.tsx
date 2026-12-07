@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 
 interface Props {
   href: string;
@@ -33,6 +33,7 @@ const Download: React.FC<Props> = (props) => {
       </video>
 
       <button
+        type="button"
         className="w-full mt-6 p-2 bg-white text-[#0f0f0f] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={handleDownload}
       >
