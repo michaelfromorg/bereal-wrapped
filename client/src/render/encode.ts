@@ -2,6 +2,8 @@ import { FFmpeg } from "@ffmpeg/ffmpeg";
 import coreURL from "@ffmpeg/core?url";
 import wasmURL from "@ffmpeg/core/wasm?url";
 
+import { FPS } from "./timeline";
+
 /**
  * An ffconcat script that shows each file for its duration.
  *
@@ -79,10 +81,14 @@ export async function encodeVideo(input: EncodeInput): Promise<Blob> {
     args.push("-stream_loop", "-1", "-i", songName, "-map", "0:v", "-map", "1:a");
     args.push("-c:a", "aac", "-b:a", "192k");
   }
+  // Constant frame rate: each photo is held for a whole number of frames, so
+  // timing is exact and the final hold survives in every player. (Variable
+  // frame rate from the concat demuxer dropped or shortened the last frame.)
   args.push(
-    "-vsync", "vfr",
+    "-vf", `fps=${FPS}`,
     "-c:v", "libx264",
     "-preset", "veryfast",
+    "-tune", "stillimage",
     "-crf", "23",
     "-pix_fmt", "yuv420p",
     "-movflags", "+faststart",
